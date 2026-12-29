@@ -7,28 +7,28 @@ part 'portfolio_summary_model.g.dart';
 class PortfolioSummaryModel {
   @JsonKey(name: 'user_id')
   final String userId;
-  
+
   @JsonKey(name: 'total_assets_value')
   final double totalAssetsValue;
-  
+
   @JsonKey(name: 'total_invested')
   final double totalInvested;
-  
+
   @JsonKey(name: 'total_profit_loss')
   final double totalProfitLoss;
-  
+
   @JsonKey(name: 'profit_loss_percentage')
   final double profitLossPercentage;
-  
+
   @JsonKey(name: 'gold_value')
   final double goldValue;
-  
+
   @JsonKey(name: 'silver_value')
   final double silverValue;
 
   @JsonKey(name: 'total_transactions')
   final int totalTransactions;
-  
+
   @JsonKey(name: 'last_calculated')
   final int lastCalculated;
 
@@ -58,36 +58,13 @@ class PortfolioSummaryModel {
     );
   }
 
-  factory PortfolioSummaryModel.fromSheetRow(List<Object?> row) {
-    return PortfolioSummaryModel(
-      userId: row[0]?.toString() ?? '',
-      totalAssetsValue: double.tryParse(row[1]?.toString() ?? '0') ?? 0,
-      totalInvested: double.tryParse(row[2]?.toString() ?? '0') ?? 0,
-      totalProfitLoss: double.tryParse(row[3]?.toString() ?? '0') ?? 0,
-      profitLossPercentage: double.tryParse(row[4]?.toString() ?? '0') ?? 0,
-      goldValue: double.tryParse(row[5]?.toString() ?? '0') ?? 0,
-      silverValue: double.tryParse(row[6]?.toString() ?? '0') ?? 0,
-      totalTransactions: int.tryParse(row.length > 7 ? row[7]?.toString() ?? '0' : '0') ?? 0,
-      lastCalculated: int.tryParse(row.length > 8 ? row[8]?.toString() ?? '0' : '0') ?? 0,
-    );
-  }
-
-  List<Object?> toSheetRow() {
-    return [
-      userId,
-      totalAssetsValue.toString(),
-      totalInvested.toString(),
-      totalProfitLoss.toString(),
-      profitLossPercentage.toString(),
-      goldValue.toString(),
-      silverValue.toString(),
-      totalTransactions.toString(),
-      lastCalculated.toString(),
-    ];
-  }
-
   factory PortfolioSummaryModel.fromJson(Map<String, dynamic> json) =>
       _$PortfolioSummaryModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$PortfolioSummaryModelToJson(this);
+
+  factory PortfolioSummaryModel.fromDatabaseMap(Map<String, Object?> row) =>
+      PortfolioSummaryModel.fromJson(row);
+
+  Map<String, Object?> toDatabaseMap() => toJson();
 }

@@ -23,11 +23,13 @@ Ketika Anda sign-in menggunakan Google Sign-In, kami menerima:
 **Purpose:** Untuk identifikasi pengguna & personalisasi pengalaman
 
 ### 2.2 Portfolio Data
-Data portfolio Anda disimpan di Google Sheets yang Anda kontrol:
+Data portfolio disimpan dalam database SQLite lokal di perangkat ini dan dipisahkan berdasarkan UID Firebase:
 - Asset details (gram, harga beli, tanggal beli)
 - Transaction history
 - Brand information (Antam, UBS, EmasKu, dll)
 - Price data
+
+Data lokal tidak tersinkron ke perangkat lain. Data dapat hilang saat aplikasi dihapus atau data aplikasi dibersihkan. Logout mempertahankan data lokal akun di perangkat. Anda dapat menghapus data akun aktif dari menu Pengaturan. Database memakai sandbox penyimpanan aplikasi pada sistem operasi; aplikasi tidak mengaktifkan enkripsi database SQLite tersendiri.
 
 **Purpose:** Untuk menghitung profit/loss & analytics
 
@@ -72,21 +74,20 @@ Kami mengumpulkan harga logam mulia untuk perhitungan:
 
 ### Storage Location
 - **Authentication:** Firebase (Google Cloud)
-- **Portfolio Data:** Google Sheets (Your Google Drive)
-- **Local Cache:** SQLite (Device local storage)
-- **Pricing:** In-memory cache
+- **Portfolio Data:** SQLite (local device storage, scoped by Firebase UID)
+- **Pricing:** SQLite (local device storage); provider prices are retrieved from the configured REST API
 
 ### Security Measures
 - SSL/TLS encryption for all API calls
 - OAuth 2.0 untuk authentication
-- Local device encryption (via Android Keystore)
+- App-private device storage; no separate SQLCipher database encryption is enabled
 - No passwords stored (Google Sign-In only)
 - HTTPS untuk semua external connections
 
 ### Data Retention
 - Authentication data: Retained saat account aktif
-- Portfolio data: Anda yang kontrol (di Google Sheets)
-- Device data: Deleted saat uninstall atau clear app data
+- Portfolio data: retained locally until you delete it, clear app data, or uninstall
+- Device data: deleted saat uninstall atau clear app data
 - Crash logs: Retained max 30 hari
 
 ---
@@ -104,13 +105,7 @@ Kami mengumpulkan harga logam mulia untuk perhitungan:
 - **Data shared:** Email, name, profile picture
 - **Privacy:** https://policies.google.com/privacy
 
-### 5.3 Google Sheets API
-- **What:** Read/write portfolio data ke Sheets
-- **Data shared:** Portfolio transactions & assets
-- **Privacy:** https://policies.google.com/privacy
-- **Kontrol:** Anda yang authorize via Google consent screen
-
-### 5.4 Google Play Services
+### 5.3 Google Play Services
 - **What:** App updates & push notifications
 - **Privacy:** https://policies.google.com/privacy
 
@@ -126,8 +121,8 @@ Kami mengumpulkan harga logam mulia untuk perhitungan:
 - ❌ Government (except legal requirement)
 
 **Data Anda ONLY accessed by:**
-- ✅ You (via the app & Google Drive)
-- ✅ Google (for authentication & storage)
+- ✅ You (via the app and device settings)
+- ✅ Google/Firebase (for authentication)
 - ✅ Firebase (for crash reporting - anonymized)
 
 ---
@@ -235,7 +230,7 @@ Response time: 5-7 business days
 
 | Question | Answer |
 |----------|--------|
-| Apa data yang dikumpulkan? | Email, portfolio (di Sheets), harga logam |
+| Apa data yang dikumpulkan? | Email, portfolio lokal pada perangkat, dan harga logam |
 | Bagaimana digunakan? | Authenticate user & calculate P&L |
 | Siapa yang see data saya? | Hanya Anda, Google, Firebase |
 | Privacy policy siapa yang apply? | Policy ini + Google Policies |

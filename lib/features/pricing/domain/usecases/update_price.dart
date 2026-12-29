@@ -8,7 +8,10 @@ class UpdatePriceUseCase {
 
   UpdatePriceUseCase(this.repository);
 
-  Future<Either<Failure, DailyPrice>> call(DailyPrice price) {
-    return repository.updatePrice(price);
+  Future<Either<Failure, DailyPrice>> call({
+    required String userId,
+    required DailyPrice price,
+  }) {
+    return repository.updatePrice(userId: userId, price: price);
   }
 }

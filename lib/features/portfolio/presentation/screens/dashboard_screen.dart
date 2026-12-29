@@ -137,7 +137,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         '[Price Refresh] Portfolio valuation recalculated from saved prices',
       );
       debugPrint(
-        '[Price Refresh] Google Sheets save ANTAM=$antamSaved Galeri 24=$galeri24Saved BSI=$bsiSaved UBS=$ubsSaved EmasKu=$emaskuSaved',
+        '[Price Refresh] SQLite save ANTAM=$antamSaved Galeri 24=$galeri24Saved BSI=$bsiSaved UBS=$ubsSaved EmasKu=$emaskuSaved',
       );
       if (mounted) {
         setState(() {

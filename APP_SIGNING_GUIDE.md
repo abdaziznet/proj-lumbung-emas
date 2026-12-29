@@ -261,7 +261,6 @@ adb install build/app/outputs/apk/release/app-release.apk
    Fitur utama:
    - Portfolio management emas & perak
    - Real-time profit/loss tracking
-   - Google Sheets integration
    - Detailed analytics & charts
    - Export ke PDF
    ```

@@ -7,7 +7,13 @@ class DeleteTransactionUseCase {
 
   DeleteTransactionUseCase(this.repository);
 
-  Future<Either<Failure, void>> call(String transactionId) {
-    return repository.deleteTransaction(transactionId);
+  Future<Either<Failure, void>> call({
+    required String userId,
+    required String transactionId,
+  }) {
+    return repository.deleteTransaction(
+      userId: userId,
+      transactionId: transactionId,
+    );
   }
 }

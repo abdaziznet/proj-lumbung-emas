@@ -57,34 +57,6 @@ class UserModel {
     );
   }
 
-  /// Create from Google Sheets row
-  factory UserModel.fromSheetRow(List<Object?> row) {
-    return UserModel(
-      userId: row[0]?.toString() ?? '',
-      email: row[1]?.toString() ?? '',
-      displayName: row.length > 2 ? row[2]?.toString() : null,
-      photoUrl: row.length > 3 ? row[3]?.toString() : null,
-      createdAt: row.length > 4
-          ? int.tryParse(row[4]?.toString() ?? '0') ?? 0
-          : DateTime.now().millisecondsSinceEpoch,
-      lastLogin: row.length > 5
-          ? int.tryParse(row[5]?.toString() ?? '0') ?? 0
-          : DateTime.now().millisecondsSinceEpoch,
-    );
-  }
-
-  /// Convert to Google Sheets row
-  List<Object?> toSheetRow() {
-    return [
-      userId,
-      email,
-      displayName ?? '',
-      photoUrl ?? '',
-      createdAt.toString(),
-      lastLogin.toString(),
-    ];
-  }
-
   /// JSON serialization
   factory UserModel.fromJson(Map<String, dynamic> json) =>
       _$UserModelFromJson(json);

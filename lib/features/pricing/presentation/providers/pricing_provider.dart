@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lumbungemas/core/constants/app_constants.dart';
+import 'package:lumbungemas/features/auth/presentation/providers/auth_provider.dart';
 import 'package:lumbungemas/features/pricing/domain/entities/daily_price.dart';
 import 'package:lumbungemas/features/pricing/domain/usecases/delete_price.dart';
 import 'package:lumbungemas/features/pricing/domain/usecases/get_current_prices.dart';
@@ -72,15 +73,15 @@ class PricingNotifier extends StateNotifier<PricingState> {
   }
 
   Future<void> loadPrices() async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null) {
+      _emitState(PricingState(), operation: 'clear unauthenticated prices');
+      return;
+    }
     _emitState(state.copyWith(isLoading: true, error: null), operation: 'load');
 
     try {
-      final sheetsService = _ref.read(googleSheetsServiceProvider);
-      if (!sheetsService.isInitialized) {
-        await sheetsService.authenticateWithServiceAccount();
-      }
-
-      final result = await _getCurrentPricesUseCase();
+      final result = await _getCurrentPricesUseCase(user.userId);
       result.fold(
         (failure) => _emitState(
           state.copyWith(isLoading: false, error: failure.message),
@@ -106,21 +107,19 @@ class PricingNotifier extends StateNotifier<PricingState> {
     required double sellPrice,
     String? updatedBy,
   }) async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null) return false;
     _emitState(state.copyWith(isLoading: true, error: null), operation: 'save');
 
     try {
-      final sheetsService = _ref.read(googleSheetsServiceProvider);
-      if (!sheetsService.isInitialized) {
-        await sheetsService.authenticateWithServiceAccount();
-      }
-
       final updatePriceUseCase = UpdatePriceUseCase(
         _ref.read(pricingRepositoryProvider),
       );
 
       final now = DateTime.now();
       final result = await updatePriceUseCase(
-        DailyPrice(
+        userId: user.userId,
+        price: DailyPrice(
           priceId: const Uuid().v4(),
           brand: brand,
           metalType: metalType,
@@ -159,22 +158,20 @@ class PricingNotifier extends StateNotifier<PricingState> {
     required String brand,
     required MetalType metalType,
   }) async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null) return false;
     _emitState(
       state.copyWith(isLoading: true, error: null),
       operation: 'delete',
     );
 
     try {
-      final sheetsService = _ref.read(googleSheetsServiceProvider);
-      if (!sheetsService.isInitialized) {
-        await sheetsService.authenticateWithServiceAccount();
-      }
-
       final deletePriceUseCase = DeletePriceUseCase(
         _ref.read(pricingRepositoryProvider),
       );
 
       final result = await deletePriceUseCase(
+        userId: user.userId,
         brand: brand,
         metalType: metalType.apiValue,
       );
@@ -208,10 +205,20 @@ final pricingProvider = StateNotifierProvider<PricingNotifier, PricingState>((
   ref,
 ) {
   final repository = ref.watch(pricingRepositoryProvider);
-  return PricingNotifier(
+  final notifier = PricingNotifier(
     getCurrentPricesUseCase: GetCurrentPricesUseCase(repository),
     ref: ref,
   );
+  ref.listen(currentUserProvider, (previous, next) {
+    if (previous?.userId != next?.userId) {
+      if (next == null) {
+        notifier._emitState(PricingState(), operation: 'reset on sign out');
+      } else {
+        notifier.loadPrices();
+      }
+    }
+  });
+  return notifier;
 });
 
 /// Provider for Antam Gold price

@@ -36,12 +36,11 @@ Project ini sudah production-ready dari sisi code, tapi missing beberapa documen
   - **BUTUH:** Privacy Policy document (MANDATORY oleh Play Store)
   - Tempat: Self-hosted URL atau Google Docs
   - Harus di-link di Play Store listing
-  - Minimal harus cover: Firebase, Google Sign-In, Google Sheets access
+  - Minimal harus cover: Firebase authentication and local data storage
 
 - [ ] **6. Firebase Production Setup**
   - Current: `google-services.json` sudah ada
   - Verifikasi: Firebase project production-ready?
-  - Enable: Firestore backup & security rules jika diperlukan
 
 ---
 
@@ -81,7 +80,7 @@ Project ini sudah production-ready dari sisi code, tapi missing beberapa documen
   - [ ] Test di minimal 3-4 Android devices/emulator
   - [ ] Test offline mode
   - [ ] Test Firebase authentication
-  - [ ] Test Google Sheets sync
+  - [ ] Test account isolation and local data deletion
   - [ ] Performance testing (battery, memory)
 
 - [ ] **13. Crash Reporting**
@@ -176,18 +175,18 @@ flutter build apk --release
 
 ## Data Collection
 - User authentication via Google Sign-In
-- Portfolio data stored in Google Sheets
+- Portfolio data stored locally on the device
 - Push notification tokens
 
 ## Third-Party Services
 - Firebase Authentication
 - Google Sign-In
-- Google Sheets API
+- Precious metal price API
 - Google Play Services
 
 ## User Rights
 - Users can delete their account anytime
-- All data in Google Sheets owned by user
+- Portfolio data remains on the user's device
 ```
 
 ### 2. Release Notes
@@ -197,7 +196,7 @@ Version 1.0.0
 - Initial release
 - Comprehensive portfolio management
 - Real-time profit/loss tracking
-- Google Sheets integration
+- Local SQLite storage
 - Firebase authentication
 ```
 
@@ -225,7 +224,7 @@ Sebelum submit ke Play Store:
 ### Strengths ✅
 - Architecture: Clean Architecture ✅
 - Authentication: Firebase + Google Sign-In ✅
-- Database: Google Sheets + SQLite (offline) ✅
+- Database: SQLite (local-only) ✅
 - UI/UX: Material Design 3 ✅
 - Features: Comprehensive portfolio management ✅
 - Code quality: Well-structured, documented ✅

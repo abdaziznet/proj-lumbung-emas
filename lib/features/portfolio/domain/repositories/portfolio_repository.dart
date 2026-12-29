@@ -18,7 +18,10 @@ abstract class PortfolioRepository {
   Future<Either<Failure, MetalAsset>> updateTransaction(MetalAsset asset);
 
   /// Delete a transaction (soft delete)
-  Future<Either<Failure, void>> deleteTransaction(String transactionId);
+  Future<Either<Failure, void>> deleteTransaction({
+    required String userId,
+    required String transactionId,
+  });
 
   /// Sync local changes with remote
   Future<Either<Failure, void>> syncPortfolio(String userId);

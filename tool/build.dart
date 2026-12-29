@@ -1,8 +1,8 @@
 import 'dart:io';
 
 void main() async {
-  print("🔨 Build Script - Auto Version Increment");
-  print("=" * 50);
+  stdout.writeln("🔨 Build Script - Auto Version Increment");
+  stdout.writeln("=" * 50);
 
   // Step 1: Check for code changes using git
   final gitStatus = await Process.run("git", [
@@ -12,14 +12,14 @@ void main() async {
   final hasChanges = (gitStatus.stdout as String).isNotEmpty;
 
   if (hasChanges) {
-    print("✓ Code changes detected - incrementing version...");
+    stdout.writeln("✓ Code changes detected - incrementing version...");
     await _incrementVersion();
   } else {
-    print("✓ No code changes detected - keeping current version");
+    stdout.writeln("✓ No code changes detected - keeping current version");
   }
 
   // Step 2: Build APK
-  print("\n📦 Building APK...");
+  stdout.writeln("\n📦 Building APK...");
   var result = await Process.run("flutter", [
     "build",
     "apk",
@@ -33,7 +33,7 @@ void main() async {
   final apkPath = "build/app/outputs/flutter-apk/app-release.apk";
 
   if (!File(apkPath).existsSync()) {
-    print("❌ APK not found!");
+    stdout.writeln("❌ APK not found!");
     return;
   }
 
@@ -42,7 +42,7 @@ void main() async {
   final match = regex.firstMatch(pubspec);
 
   if (match == null) {
-    print("❌ Version not found");
+    stdout.writeln("❌ Version not found");
     return;
   }
 
@@ -52,8 +52,8 @@ void main() async {
 
   File(apkPath).renameSync(newPath);
 
-  print("\n✅ APK renamed to: $newName");
-  print("=" * 50);
+  stdout.writeln("\n✅ APK renamed to: $newName");
+  stdout.writeln("=" * 50);
 }
 
 Future<void> _incrementVersion() async {
@@ -65,15 +65,13 @@ Future<void> _incrementVersion() async {
   final match = regex.firstMatch(pubspec);
 
   if (match == null) {
-    print("❌ Invalid version format in pubspec.yaml");
+    stdout.writeln("❌ Invalid version format in pubspec.yaml");
     return;
   }
 
   final year = match.group(1)!;
   final major = match.group(2)!;
   final minor = int.parse(match.group(3)!);
-  final build = int.parse(match.group(4)!);
-
   // Increment minor version + reset build
   final newMinor = minor + 1;
   final newBuild = 1;
@@ -83,5 +81,5 @@ Future<void> _incrementVersion() async {
   final updatedPubspec = pubspec.replaceFirst(regex, "version: $newVersion");
 
   pubspecFile.writeAsStringSync(updatedPubspec);
-  print("  Version: ${match.group(0)} → $newVersion");
+  stdout.writeln("  Version: ${match.group(0)} → $newVersion");
 }

@@ -70,41 +70,19 @@ class DailyPriceModel {
     );
   }
 
-  /// Create from Google Sheets row
-  factory DailyPriceModel.fromSheetRow(List<Object?> row) {
-    return DailyPriceModel(
-      priceId: row[0]?.toString() ?? '',
-      brand: row[1]?.toString() ?? '',
-      metalType: row[2]?.toString() ?? 'GOLD',
-      buyPrice: double.tryParse(row[3]?.toString() ?? '0') ?? 0,
-      sellPrice: double.tryParse(row[4]?.toString() ?? '0') ?? 0,
-      priceDate: int.tryParse(row[5]?.toString() ?? '0') ?? 0,
-      createdAt: row.length > 6
-          ? int.tryParse(row[6]?.toString() ?? '0') ?? 0
-          : DateTime.now().millisecondsSinceEpoch,
-      updatedBy: row.length > 7 ? row[7]?.toString() : null,
-    );
-  }
-
-  /// Convert to Google Sheets row
-  List<Object?> toSheetRow() {
-    return [
-      priceId,
-      brand,
-      metalType,
-      buyPrice.toString(),
-      sellPrice.toString(),
-      priceDate.toString(),
-      createdAt.toString(),
-      updatedBy ?? '',
-    ];
-  }
-
   /// JSON serialization
   factory DailyPriceModel.fromJson(Map<String, dynamic> json) =>
       _$DailyPriceModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$DailyPriceModelToJson(this);
+
+  factory DailyPriceModel.fromDatabaseMap(Map<String, Object?> row) =>
+      DailyPriceModel.fromJson(row);
+
+  Map<String, Object?> toDatabaseMap({required String userId}) => {
+    ...toJson(),
+    'user_id': userId,
+  };
 
   DailyPriceModel copyWith({
     String? priceId,

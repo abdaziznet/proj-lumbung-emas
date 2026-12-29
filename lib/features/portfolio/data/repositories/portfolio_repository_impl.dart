@@ -1,6 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:lumbungemas/core/errors/failures.dart';
-import 'package:lumbungemas/features/portfolio/data/datasources/portfolio_remote_datasource.dart';
+import 'package:lumbungemas/features/portfolio/data/datasources/portfolio_local_datasource.dart';
 import 'package:lumbungemas/features/portfolio/data/models/metal_asset_model.dart';
 import 'package:lumbungemas/features/portfolio/domain/entities/metal_asset.dart';
 import 'package:lumbungemas/features/portfolio/domain/entities/portfolio_summary.dart';
@@ -8,34 +8,30 @@ import 'package:lumbungemas/features/portfolio/domain/repositories/portfolio_rep
 
 /// Implementation of PortfolioRepository
 class PortfolioRepositoryImpl implements PortfolioRepository {
-  final PortfolioRemoteDataSource _remoteDataSource;
-  // LocalDataSource _localDataSource; // Add later for offline support
+  final PortfolioLocalDataSource _localDataSource;
 
-  PortfolioRepositoryImpl({
-    required PortfolioRemoteDataSource remoteDataSource,
-  }) : _remoteDataSource = remoteDataSource;
+  PortfolioRepositoryImpl({required PortfolioLocalDataSource localDataSource})
+    : _localDataSource = localDataSource;
 
   @override
   Future<Either<Failure, List<MetalAsset>>> getPortfolio(String userId) async {
     try {
-      final models = await _remoteDataSource.getPortfolio(userId);
+      final models = await _localDataSource.getPortfolio(userId);
       return Right(models.map((m) => m.toEntity()).toList());
     } catch (e) {
-      return Left(SheetsFailure(message: e.toString()));
+      return Left(LocalDatabaseFailure(message: e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, PortfolioSummary>> getPortfolioSummary(String userId) async {
+  Future<Either<Failure, PortfolioSummary>> getPortfolioSummary(
+    String userId,
+  ) async {
     try {
-      final model = await _remoteDataSource.getPortfolioSummary(userId);
-      if (model == null) {
-        // Return empty summary if not found
-        return Right(PortfolioSummary.empty(userId));
-      }
+      final model = await _localDataSource.getPortfolioSummary(userId);
       return Right(model.toEntity());
     } catch (e) {
-      return Left(SheetsFailure(message: e.toString()));
+      return Left(LocalDatabaseFailure(message: e.toString()));
     }
   }
 
@@ -43,31 +39,36 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   Future<Either<Failure, MetalAsset>> addTransaction(MetalAsset asset) async {
     try {
       final model = MetalAssetModel.fromEntity(asset);
-      final savedModel = await _remoteDataSource.saveTransaction(model);
+      final savedModel = await _localDataSource.saveTransaction(model);
       return Right(savedModel.toEntity());
     } catch (e) {
-      return Left(SheetsFailure(message: e.toString()));
+      return Left(LocalDatabaseFailure(message: e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, MetalAsset>> updateTransaction(MetalAsset asset) async {
+  Future<Either<Failure, MetalAsset>> updateTransaction(
+    MetalAsset asset,
+  ) async {
     try {
       final model = MetalAssetModel.fromEntity(asset);
-      final updatedModel = await _remoteDataSource.saveTransaction(model);
+      final updatedModel = await _localDataSource.saveTransaction(model);
       return Right(updatedModel.toEntity());
     } catch (e) {
-      return Left(SheetsFailure(message: e.toString()));
+      return Left(LocalDatabaseFailure(message: e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, void>> deleteTransaction(String transactionId) async {
+  Future<Either<Failure, void>> deleteTransaction({
+    required String userId,
+    required String transactionId,
+  }) async {
     try {
-      await _remoteDataSource.deleteTransaction(transactionId);
+      await _localDataSource.deleteTransaction(userId, transactionId);
       return const Right(null);
     } catch (e) {
-      return Left(SheetsFailure(message: e.toString()));
+      return Left(LocalDatabaseFailure(message: e.toString()));
     }
   }
 

@@ -8,10 +8,12 @@ class DeletePriceUseCase {
   DeletePriceUseCase(this.repository);
 
   Future<Either<Failure, void>> call({
+    required String userId,
     required String brand,
     required String metalType,
   }) {
     return repository.deletePrice(
+      userId: userId,
       brand: brand,
       metalType: metalType,
     );

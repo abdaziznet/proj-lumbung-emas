@@ -159,7 +159,8 @@ class LoginScreen extends ConsumerWidget {
                                 height: 48,
                                 width: 56,
                                 child: ElevatedButton(
-                                  onPressed: state.isLoading ||
+                                  onPressed:
+                                      state.isLoading ||
                                           bioState.isAuthenticating
                                       ? null
                                       : () async {
@@ -189,9 +190,8 @@ class LoginScreen extends ConsumerWidget {
 
                                           final sessionToken = await bioNotifier
                                               .getBiometricSessionToken();
-                                          final user =
-                                              await bioNotifier
-                                                  .getBiometricUser();
+                                          final user = await bioNotifier
+                                              .getBiometricUser();
 
                                           if (sessionToken == null ||
                                               user == null) {
@@ -233,10 +233,7 @@ class LoginScreen extends ConsumerWidget {
                                             strokeWidth: 2,
                                           ),
                                         )
-                                      : const Icon(
-                                          Icons.fingerprint,
-                                          size: 26,
-                                        ),
+                                      : const Icon(Icons.fingerprint, size: 26),
                                 ),
                               ),
                             ],

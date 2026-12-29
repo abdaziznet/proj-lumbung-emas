@@ -10,11 +10,7 @@
         <!-- Google Services -->
         <domain includeSubdomains="true">googleapis.com</domain>
         <domain includeSubdomains="true">google.com</domain>
-        <domain includeSubdomains="true">sheets.googleapis.com</domain>
         <domain includeSubdomains="true">accounts.google.com</domain>
         
-        <!-- Notifications & Analytics -->
-        <domain includeSubdomains="true">fcm.googleapis.com</domain>
-        <domain includeSubdomains="true">google-analytics.com</domain>
     </domain-config>
 </network-security-config>

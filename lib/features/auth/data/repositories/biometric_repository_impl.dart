@@ -109,5 +109,5 @@ class BiometricRepositoryImpl implements BiometricRepository {
 }
 
 class BiometricFailure extends Failure {
-  BiometricFailure(String message) : super(message: message);
+  const BiometricFailure(String message) : super(message: message);
 }

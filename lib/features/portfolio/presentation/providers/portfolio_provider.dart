@@ -41,11 +41,17 @@ class PortfolioState {
   }
 
   // Handy getters
-  double get totalWeight => assets.fold(0, (sum, item) => sum + item.weightGram);
-  double get totalInvested => assets.fold(0, (sum, item) => sum + item.totalPurchaseValue);
-  double get totalMarketValue => assets.fold(0, (sum, item) => sum + (item.currentMarketValue ?? item.totalPurchaseValue));
-  double get totalProfitLoss => assets.fold(0, (sum, item) => sum + (item.profitLoss ?? 0));
-  
+  double get totalWeight =>
+      assets.fold(0, (sum, item) => sum + item.weightGram);
+  double get totalInvested =>
+      assets.fold(0, (sum, item) => sum + item.totalPurchaseValue);
+  double get totalMarketValue => assets.fold(
+    0,
+    (sum, item) => sum + (item.currentMarketValue ?? item.totalPurchaseValue),
+  );
+  double get totalProfitLoss =>
+      assets.fold(0, (sum, item) => sum + (item.profitLoss ?? 0));
+
   double get totalGoldWeight => assets
       .where((a) => a.metalType == MetalType.gold)
       .fold(0, (sum, item) => sum + item.weightGram);
@@ -72,14 +78,14 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
     required GetPortfolioSummaryUseCase getPortfolioSummaryUseCase,
     required GetCurrentPricesUseCase getCurrentPricesUseCase,
     required Ref ref,
-  })  : _getPortfolioUseCase = getPortfolioUseCase,
-        _addTransactionUseCase = addTransactionUseCase,
-        _updateTransactionUseCase = updateTransactionUseCase,
-        _deleteTransactionUseCase = deleteTransactionUseCase,
-        _getPortfolioSummaryUseCase = getPortfolioSummaryUseCase,
-        _getCurrentPricesUseCase = getCurrentPricesUseCase,
-        _ref = ref,
-        super(PortfolioState());
+  }) : _getPortfolioUseCase = getPortfolioUseCase,
+       _addTransactionUseCase = addTransactionUseCase,
+       _updateTransactionUseCase = updateTransactionUseCase,
+       _deleteTransactionUseCase = deleteTransactionUseCase,
+       _getPortfolioSummaryUseCase = getPortfolioSummaryUseCase,
+       _getCurrentPricesUseCase = getCurrentPricesUseCase,
+       _ref = ref,
+       super(PortfolioState());
 
   void reset() {
     state = PortfolioState();
@@ -90,22 +96,18 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
     if (user == null) return;
 
     state = state.copyWith(isLoading: true, error: null);
-    
+
     try {
-      final sheetsService = _ref.read(googleSheetsServiceProvider);
-      if (!sheetsService.isInitialized) {
-        await sheetsService.authenticateWithServiceAccount();
-      }
-      
       final assetsResult = await _getPortfolioUseCase(user.userId);
       final summaryResult = await _getPortfolioSummaryUseCase(user.userId);
-      final pricesResult = await _getCurrentPricesUseCase();
-      
+      final pricesResult = await _getCurrentPricesUseCase(user.userId);
+
       // Load current prices to update asset valuations
       final currentPrices = pricesResult.getOrElse(() => []);
-      
+
       assetsResult.fold(
-        (failure) => state = state.copyWith(isLoading: false, error: failure.message),
+        (failure) =>
+            state = state.copyWith(isLoading: false, error: failure.message),
         (assets) {
           // Apply current prices to assets
           final updatedAssets = assets.map((asset) {
@@ -113,8 +115,9 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
             DailyPrice? latestPrice;
             try {
               latestPrice = currentPrices.firstWhere(
-                (p) => p.brand.toLowerCase() == asset.brand.toLowerCase() && 
-                       p.metalType == asset.metalType,
+                (p) =>
+                    p.brand.toLowerCase() == asset.brand.toLowerCase() &&
+                    p.metalType == asset.metalType,
               );
             } catch (_) {
               // 2. Fallback to any price for the same metalType (e.g. Antam as benchmark)
@@ -126,7 +129,7 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
                 latestPrice = null;
               }
             }
-            
+
             if (latestPrice != null && latestPrice.sellPrice > 0) {
               return asset.withCurrentPrice(latestPrice.sellPrice);
             }
@@ -134,8 +137,16 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
           }).toList();
 
           summaryResult.fold(
-            (failure) => state = state.copyWith(isLoading: false, assets: updatedAssets),
-            (summary) => state = state.copyWith(isLoading: false, assets: updatedAssets, summary: summary),
+            (failure) => state = state.copyWith(
+              isLoading: false,
+              assets: updatedAssets,
+              summary: null,
+            ),
+            (summary) => state = state.copyWith(
+              isLoading: false,
+              assets: updatedAssets,
+              summary: summary,
+            ),
           );
         },
       );
@@ -145,13 +156,22 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
   }
 
   Future<void> addTransaction(MetalAsset asset) async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null || asset.userId != user.userId) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Akun aktif tidak cocok dengan transaksi.',
+      );
+      return;
+    }
     state = state.copyWith(isLoading: true);
-    
+
     try {
       final result = await _addTransactionUseCase(asset);
-      
+
       result.fold(
-        (failure) => state = state.copyWith(isLoading: false, error: failure.message),
+        (failure) =>
+            state = state.copyWith(isLoading: false, error: failure.message),
         (newAsset) {
           state = state.copyWith(
             isLoading: false,
@@ -167,17 +187,32 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
   }
 
   Future<void> updateTransaction(MetalAsset asset) async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null || asset.userId != user.userId) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Akun aktif tidak cocok dengan transaksi.',
+      );
+      return;
+    }
     state = state.copyWith(isLoading: true);
-    
+
     try {
       final result = await _updateTransactionUseCase(asset);
-      
+
       result.fold(
-        (failure) => state = state.copyWith(isLoading: false, error: failure.message),
+        (failure) =>
+            state = state.copyWith(isLoading: false, error: failure.message),
         (updatedAsset) {
           state = state.copyWith(
             isLoading: false,
-            assets: state.assets.map((a) => a.transactionId == updatedAsset.transactionId ? updatedAsset : a).toList(),
+            assets: state.assets
+                .map(
+                  (a) => a.transactionId == updatedAsset.transactionId
+                      ? updatedAsset
+                      : a,
+                )
+                .toList(),
           );
           loadPortfolio();
         },
@@ -188,17 +223,28 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
   }
 
   Future<void> deleteTransaction(String transactionId) async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null) {
+      state = state.copyWith(isLoading: false, error: 'Silakan login kembali.');
+      return;
+    }
     state = state.copyWith(isLoading: true);
-    
+
     try {
-      final result = await _deleteTransactionUseCase(transactionId);
-      
+      final result = await _deleteTransactionUseCase(
+        userId: user.userId,
+        transactionId: transactionId,
+      );
+
       result.fold(
-        (failure) => state = state.copyWith(isLoading: false, error: failure.message),
+        (failure) =>
+            state = state.copyWith(isLoading: false, error: failure.message),
         (_) {
           state = state.copyWith(
             isLoading: false,
-            assets: state.assets.where((a) => a.transactionId != transactionId).toList(),
+            assets: state.assets
+                .where((a) => a.transactionId != transactionId)
+                .toList(),
           );
           loadPortfolio();
         },
@@ -210,31 +256,37 @@ class PortfolioNotifier extends StateNotifier<PortfolioState> {
 }
 
 /// Provider for portfolio notifier
-final portfolioProvider = StateNotifierProvider<PortfolioNotifier, PortfolioState>((ref) {
-  final portfolioRepository = ref.watch(portfolioRepositoryProvider);
-  final pricingRepository = ref.watch(pricingRepositoryProvider);
-  
-  final notifier = PortfolioNotifier(
-    getPortfolioUseCase: GetPortfolioUseCase(portfolioRepository),
-    addTransactionUseCase: AddTransactionUseCase(portfolioRepository),
-    updateTransactionUseCase: UpdateTransactionUseCase(portfolioRepository),
-    deleteTransactionUseCase: DeleteTransactionUseCase(portfolioRepository),
-    getPortfolioSummaryUseCase: GetPortfolioSummaryUseCase(portfolioRepository),
-    getCurrentPricesUseCase: GetCurrentPricesUseCase(pricingRepository),
-    ref: ref,
-  );
+final portfolioProvider =
+    StateNotifierProvider<PortfolioNotifier, PortfolioState>((ref) {
+      final portfolioRepository = ref.watch(portfolioRepositoryProvider);
+      final pricingRepository = ref.watch(pricingRepositoryProvider);
 
-  // Listen for auth state changes to reload portfolio
-  ref.listen(isAuthenticatedProvider, (previous, next) {
-    if (next) {
-      notifier.loadPortfolio();
-    } else {
-      notifier.reset();
-    }
-  }, fireImmediately: true);
+      final notifier = PortfolioNotifier(
+        getPortfolioUseCase: GetPortfolioUseCase(portfolioRepository),
+        addTransactionUseCase: AddTransactionUseCase(portfolioRepository),
+        updateTransactionUseCase: UpdateTransactionUseCase(portfolioRepository),
+        deleteTransactionUseCase: DeleteTransactionUseCase(portfolioRepository),
+        getPortfolioSummaryUseCase: GetPortfolioSummaryUseCase(
+          portfolioRepository,
+        ),
+        getCurrentPricesUseCase: GetCurrentPricesUseCase(pricingRepository),
+        ref: ref,
+      );
 
-  return notifier;
-});
+      // Listen for auth state changes to reload portfolio
+      ref.listen(currentUserProvider, (previous, next) {
+        if (previous?.userId != next?.userId) {
+          if (next == null) {
+            notifier.reset();
+          } else {
+            notifier.reset();
+            notifier.loadPortfolio();
+          }
+        }
+      }, fireImmediately: true);
+
+      return notifier;
+    });
 
 /// Provider for filtered assets (e.g. only gold)
 final goldAssetsProvider = Provider<List<MetalAsset>>((ref) {

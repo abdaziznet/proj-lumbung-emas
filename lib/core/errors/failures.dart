@@ -6,11 +6,7 @@ abstract class Failure extends Equatable {
   final String? code;
   final dynamic details;
 
-  const Failure({
-    required this.message,
-    this.code,
-    this.details,
-  });
+  const Failure({required this.message, this.code, this.details});
 
   @override
   List<Object?> get props => [message, code, details];
@@ -57,17 +53,13 @@ class AuthFailure extends Failure {
 
 /// Validation failures
 class ValidationFailure extends Failure {
-  const ValidationFailure({
-    required super.message,
-    super.code,
-    super.details,
-  });
+  const ValidationFailure({required super.message, super.code, super.details});
 }
 
-/// Google Sheets API failures
-class SheetsFailure extends Failure {
-  const SheetsFailure({
-    super.message = 'Google Sheets operation failed',
+/// Local database failures
+class LocalDatabaseFailure extends Failure {
+  const LocalDatabaseFailure({
+    super.message = 'Local database operation failed',
     super.code,
     super.details,
   });

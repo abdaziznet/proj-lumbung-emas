@@ -28,10 +28,6 @@
 # SQLite
 -keep class android.database.sqlite.** { *; }
 
-# Google Sheets & APIs
--keep class com.google.api.** { *; }
--keep class com.google.auth.** { *; }
-
 # Kotlin Runtime
 -keep class kotlin.** { *; }
 -keep interface kotlin.** { *; }

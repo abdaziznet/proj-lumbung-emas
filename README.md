@@ -2,7 +2,7 @@
 
 **Production-Ready Precious Metal Portfolio Management Application**
 
-A comprehensive Flutter mobile application for managing personal gold and silver savings portfolio with real-time profit/loss tracking, analytics, and Google Sheets integration.
+A Flutter mobile application for managing personal gold and silver portfolios with Google Sign-In and local SQLite storage.
 
 ---
 
@@ -11,22 +11,18 @@ A comprehensive Flutter mobile application for managing personal gold and silver
 ### Core Features
 - ✅ **Multi-Brand Portfolio Management** - Support for Antam, UBS, EmasKu, Pegadaian, and custom brands
 - ✅ **Real-Time Profit/Loss Calculation** - Automatic calculation with current market prices
-- ✅ **Daily Price Tracking** - Manual price update system with history
-- ✅ **Google Sheets Integration** - Use Google Sheets as primary database
+- ✅ **Daily Price Updates** - Refresh provider prices or update them manually
+- ✅ **Local SQLite Storage** - Portfolio, transactions, summaries, and prices are stored on this device
 - ✅ **Firebase Authentication** - Secure Google Sign-In
-- ✅ **Offline-First Architecture** - Works offline with background sync
+- ✅ **Offline-First Architecture** - Portfolio data is available offline; price refresh requires internet
 
 ### Smart Features
 - 📊 **Portfolio Analytics Dashboard** - Comprehensive charts and statistics
 - 🥧 **Asset Allocation Pie Chart** - Visual breakdown of gold vs silver
-- 📈 **Historical Price Tracking** - Price trend visualization
 - ⚖️ **Gold vs Silver Comparison** - Performance comparison charts
-- 🔔 **Price Alerts** - Notifications for target prices
-- 📄 **PDF Export** - Generate portfolio reports
-- 🌙 **Dark Mode** - Eye-friendly dark theme
+- 🔔 **Price Reminder** - Reminder to update today's selling price
 - 💰 **IDR Currency Formatting** - Indonesian Rupiah support
-- 🔒 **Secure Local Caching** - SQLite for offline data
-- 🔄 **Auto-Sync** - Background synchronization
+- 🔒 **Account Isolation** - Local rows are scoped by Firebase UID
 
 ---
 
@@ -55,7 +51,7 @@ A comprehensive Flutter mobile application for managing personal gold and silver
 - **SOLID Principles** - Maintainable and scalable code
 - **Dependency Injection** - Using Riverpod
 - **Repository Pattern** - Abstract data access
-- **Offline-First** - Local cache with background sync
+- **Local-First** - SQLite is the source of truth; there is no background cloud sync
 - **Error Handling** - Comprehensive failure handling
 - **Type Safety** - Strong typing with Dart
 
@@ -69,36 +65,39 @@ A comprehensive Flutter mobile application for managing personal gold and silver
 | **Language** | Dart 3.10.7+ |
 | **State Management** | Riverpod 2.5.0+ |
 | **Authentication** | Firebase Auth + Google Sign-In |
-| **Database** | Google Sheets API (Primary), SQLite (Cache) |
-| **Charts** | FL Chart, Syncfusion Charts |
-| **PDF** | pdf, printing packages |
+| **Database** | SQLite (`sqflite`, local-only) |
+| **Charts** | FL Chart |
 | **Design** | Material 3 |
 
 ---
 
 ## 📂 Project Structure
 
+### Data storage
+
+Google Sign-In and Firebase Authentication identify the account. Portfolio data is stored in the app's local SQLite database, separated by Firebase UID. It is not synchronized to other devices and is removed when app data is cleared or the app is uninstalled. Use **Settings → Hapus data lokal akun ini** to remove one account's local rows. REST price refreshes save results to the same local database.
+
 ```
 lumbungemas/
 ├── lib/
 │   ├── core/
 │   │   ├── constants/          # App constants
+│   │   ├── data/               # Local SQLite database
 │   │   ├── errors/             # Error handling
+│   │   ├── services/           # Notifications
 │   │   ├── theme/              # App theming
-│   │   └── utils/              # Utilities
+│   │   └── utils/              # Input validation
 │   ├── features/
 │   │   ├── auth/               # Authentication
 │   │   ├── portfolio/          # Portfolio management
 │   │   ├── pricing/            # Price management
-│   │   ├── analytics/          # Analytics & charts
-│   │   └── settings/           # App settings
 │   └── shared/
-│       ├── data/services/      # Shared services
-│       └── widgets/            # Reusable widgets
+│       ├── data/providers/     # Dependency injection
+│       └── presentation/       # Shared widgets
 ├── test/                       # Tests
 ├── assets/                     # Assets
 ├── ARCHITECTURE.md             # Architecture docs
-├── IMPLEMENTATION_GUIDE.md     # Implementation guide
+├── SETUP.md                    # Setup instructions
 └── README.md                   # This file
 ```
 
@@ -106,12 +105,13 @@ lumbungemas/
 
 ## 🚀 Getting Started
 
+See [SETUP.md](SETUP.md). Google Sign-In with Firebase remains the authentication flow. Portfolio rows, prices, and summaries are stored in local SQLite per Firebase UID and are not synchronized between devices.
+
 ### Prerequisites
 
 - Flutter SDK 3.10.7 or higher
 - Dart SDK 3.10.7 or higher
 - Android Studio / VS Code
-- Google Cloud Platform account
 - Firebase account
 
 ### Installation
@@ -131,12 +131,7 @@ lumbungemas/
    flutter pub run build_runner build --delete-conflicting-outputs
    ```
 
-4. **Configure Google Sheets**
-   - Create a new Google Spreadsheet
-   - Copy the Spreadsheet ID
-   - Update `lib/core/constants/app_constants.dart`
-
-5. **Configure Firebase**
+4. **Configure Firebase**
    - Create a Firebase project
    - Add Android app
    - Download `google-services.json`
@@ -159,25 +154,17 @@ dart run .\tool\build.dart
 flutter build appbundle --release
 ```
 
-For detailed setup instructions, see [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md)
+For detailed setup instructions, see [SETUP.md](SETUP.md).
 
 ---
 
 ## 📊 Database Schema
 
-### Google Sheets Structure
+### SQLite tables
 
-#### Users Sheet
-| user_id | email | display_name | photo_url | created_at | last_login |
-
-#### Transactions Sheet
-| transaction_id | user_id | brand | metal_type | weight_gram | purchase_price_per_gram | total_purchase_value | purchase_date | notes | created_at | updated_at | is_deleted |
-
-#### Daily_Prices Sheet
-| price_id | brand | metal_type | buy_price | sell_price | price_date | created_at | updated_by |
-
-#### Portfolio_Summary Sheet
-| user_id | total_assets_value | total_invested | total_profit_loss | profit_loss_percentage | gold_value | silver_value | last_calculated |
+- `transactions`: account-scoped portfolio transactions and soft-delete state
+- `daily_prices`: account-scoped current provider prices
+- `portfolio_summaries`: account-scoped calculated totals
 
 ---
 
@@ -196,7 +183,7 @@ flutter test
 
 ### Run specific test
 ```bash
-flutter test test/features/portfolio/domain/usecases/calculate_profit_loss_test.dart
+flutter test test/features/portfolio/data/datasources/portfolio_local_datasource_test.dart
 ```
 
 ### Generate coverage
@@ -213,7 +200,7 @@ genhtml coverage/lcov.info -o coverage/html
 - [x] Project setup
 - [x] Architecture design
 - [x] Core entities and models
-- [ ] Google Sheets integration
+- [x] Local SQLite storage
 - [ ] Firebase authentication
 - [ ] Basic UI screens
 - [ ] Profit/loss calculation
@@ -242,7 +229,7 @@ genhtml coverage/lcov.info -o coverage/html
 ## 🔐 Security
 
 - **Firebase Authentication** - Secure Google Sign-In
-- **OAuth 2.0** - Google Sheets API authentication
+- **Google Sign-In** - Firebase account authentication
 - **Secure Storage** - Encrypted token storage
 - **Input Validation** - Comprehensive form validation
 - **Error Handling** - Graceful error management
@@ -272,8 +259,8 @@ This project is for personal use.
 ## 📚 Documentation
 
 - [Architecture Documentation](ARCHITECTURE.md)
-- [Implementation Guide](IMPLEMENTATION_GUIDE.md)
-- [API Documentation](docs/API.md) *(Coming soon)*
+- [Setup Instructions](SETUP.md)
+- [Privacy Policy](PRIVACY_POLICY.md)
 
 ---
 
@@ -282,7 +269,7 @@ This project is for personal use.
 - Flutter team for the amazing framework
 - Riverpod for excellent state management
 - Firebase for authentication services
-- Google Sheets API for data persistence
+- SQLite for local data persistence
 
 ---
 

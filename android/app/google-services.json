@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1023665042660",
+    "project_id": "lumbungemasku",
+    "storage_bucket": "lumbungemasku.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1023665042660:android:5e037807562134bb7de8f1",
+        "android_client_info": {
+          "package_name": "com.lumbungemas.lumbungemas"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1023665042660-hgmr8i1e05boeamml8dao2v7jf5vdkqc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBaek4izY6phtFQqB-Y41XNwKhXmaMDz8Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1023665042660-hgmr8i1e05boeamml8dao2v7jf5vdkqc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

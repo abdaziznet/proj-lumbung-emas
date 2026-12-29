@@ -37,7 +37,7 @@
   - Screenshot 2: Asset list & details
   - Screenshot 3: Analytics/charts
   - Screenshot 4: Profit/loss tracking
-  - Screenshot 5: (Optional) PDF export feature
+  - Screenshot 5: (Optional) portfolio analytics
   
 - [ ] **Feature Graphic (1024x500 PNG)**
   - Untuk heading di Play Store listing
@@ -118,11 +118,10 @@ jarsigner -verify -verbose build/app/outputs/apk/release/app-release.apk
   ✓ Kelola portfolio emas & perak dari berbagai brand
   ✓ Tracking keuntungan & kerugian real-time
   ✓ Analisis mendalam dengan grafik interaktif
-  ✓ Integrasi Google Sheets untuk backup data
-  ✓ Export laporan ke PDF
+  ✓ Penyimpanan portofolio lokal di perangkat
   ✓ Notifikasi harga untuk monitoring
   ✓ Offline mode - akses tanpa internet
-  ✓ Enkripsi data lokal untuk keamanan
+  ✓ Data disimpan di sandbox aplikasi pada perangkat
   
   Supported Brands:
   - Antam
@@ -134,14 +133,14 @@ jarsigner -verify -verbose build/app/outputs/apk/release/app-release.apk
   
   Teknologi:
   - Firebase authentication
-  - Google Sheets integration
+  - Local SQLite storage
   - Real-time calculations
   - Material Design UI
   
   Privasi & Keamanan:
   - Tidak ada tracking/ads
   - Semua data Anda kontrol
-  - Encrypted storage
+  - Local data can be removed from Settings
   - Open source compatible
   
   Status: Version 1.0 - Production Ready
@@ -184,10 +183,9 @@ Version 1.0.0
 - Comprehensive precious metal portfolio management
 - Real-time profit/loss tracking
 - Multi-brand support (Antam, UBS, EmasKu, etc)
-- Google Sheets integration
+- Local-only portfolio storage
 - Advanced analytics with charts
-- PDF export functionality
-- Offline mode with sync
+- Offline access to portfolio data
 ```
 
 #### Step 9: Submit for Review
@@ -257,7 +255,7 @@ App is now live di Google Play Store!
 **App is ready untuk Play Store jika:**
 - ✅ Signed AAB build works without crashes
 - ✅ All features functional (login, add asset, calculate, export)
-- ✅ Privacy policy addresses Firebase & Google Sheets usage
+- ✅ Privacy policy covers Firebase and local device storage
 - ✅ Offline mode tested & working
 - ✅ Screenshots clear & show value proposition
 - ✅ Play Console listing complete dengan semua info

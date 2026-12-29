@@ -25,8 +25,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   AuthRemoteDataSourceImpl({
     FirebaseAuth? firebaseAuth,
     GoogleSignIn? googleSignIn,
-  })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-        _googleSignIn = googleSignIn ?? GoogleSignIn(scopes: ['email', 'profile']);
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       _googleSignIn =
+           googleSignIn ?? GoogleSignIn(scopes: ['email', 'profile']);
 
   @override
   Future<UserModel> signInWithGoogle() async {
@@ -42,7 +43,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
 
       // Get auth credentials
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
 
       final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
@@ -50,8 +52,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       );
 
       // Sign in to Firebase
-      final UserCredential userCredential =
-          await _firebaseAuth.signInWithCredential(credential);
+      final UserCredential userCredential = await _firebaseAuth
+          .signInWithCredential(credential);
 
       final user = userCredential.user;
 
@@ -95,9 +97,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       email: user.email ?? '',
       displayName: user.displayName,
       photoUrl: user.photoURL,
-      createdAt: user.metadata.creationTime?.millisecondsSinceEpoch ??
+      createdAt:
+          user.metadata.creationTime?.millisecondsSinceEpoch ??
           DateTime.now().millisecondsSinceEpoch,
-      lastLogin: user.metadata.lastSignInTime?.millisecondsSinceEpoch ??
+      lastLogin:
+          user.metadata.lastSignInTime?.millisecondsSinceEpoch ??
           DateTime.now().millisecondsSinceEpoch,
     );
   }

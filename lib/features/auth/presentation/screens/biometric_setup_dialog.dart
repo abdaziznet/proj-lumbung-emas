@@ -128,9 +128,7 @@ class _BiometricSetupDialogState extends ConsumerState<BiometricSetupDialog> {
                     if (mounted) {
                       setState(() => _isLoading = false);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('User tidak ditemukan'),
-                        ),
+                        const SnackBar(content: Text('User tidak ditemukan')),
                       );
                     }
                     return;
@@ -140,21 +138,19 @@ class _BiometricSetupDialogState extends ConsumerState<BiometricSetupDialog> {
                       .read(biometricProvider.notifier)
                       .enableBiometric(sessionToken, user);
 
-                  if (!mounted) return;
+                  if (!context.mounted) return;
 
                   setState(() => _isLoading = false);
 
                   if (success) {
                     widget.onSuccess?.call();
-                    if (mounted) {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Biometric berhasil diaktifkan'),
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    }
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Biometric berhasil diaktifkan'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
                   }
                 },
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.secondary),

@@ -46,26 +46,6 @@ class AppConstants {
   static const double minPrice = 1000.0; // Rp 1,000
   static const double maxPrice = 1000000000000.0; // Rp 1 trillion
 
-  // Google Sheets - Loaded from environment variables
-  // Configure in .env file: GOOGLE_SHEETS_SPREADSHEET_ID=your_id
-  // See SETUP.md for instructions
-  static String get spreadsheetId {
-    // This will be loaded from .env via AppConfig
-    // Import: import 'package:lumbungemas/core/config/app_config.dart';
-    // Then use: AppConfig.spreadsheetId
-    // For now, return placeholder to avoid import cycle
-    return 'CONFIGURE_IN_ENV_FILE';
-  }
-
-  static const String transactionsSheetName = 'Transactions';
-  static const String dailyPricesSheetName = 'Daily_Prices';
-  static const String portfolioSummarySheetName = 'Portfolio_Summary';
-
-  // Aliases for shorter access
-  static const String sheetTransactions = transactionsSheetName;
-  static const String sheetDailyPrices = dailyPricesSheetName;
-  static const String sheetPortfolioSummary = portfolioSummarySheetName;
-
   // Notification Channels
   static const String priceAlertChannelId = 'price_alerts';
   static const String priceAlertChannelName = 'Price Alerts';
@@ -79,11 +59,6 @@ class AppConstants {
   static const String keyLastSyncTime = 'last_sync_time';
   static const String keyEnablePriceAlerts = 'enable_price_alerts';
   static const String keyEnableNotifications = 'enable_notifications';
-
-  // Secure Storage Keys
-  static const String keyAccessToken = 'access_token';
-  static const String keyRefreshToken = 'refresh_token';
-  static const String keyGoogleCredentials = 'google_credentials';
 }
 
 /// Metal type enumeration

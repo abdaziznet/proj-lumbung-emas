@@ -33,7 +33,6 @@ migrate_working_dir/
 # NEVER commit these files to Git!
 .env
 .env.*
-!.env.example
 
 # ============================================
 # SECURITY: Service Account Credentials
@@ -45,26 +44,26 @@ credentials/
 **/*-service-account.json
 
 # ============================================
-# SECURITY: Firebase Configuration
+# Firebase app configuration
 # ============================================
-# NEVER commit Firebase config files!
-**/google-services.json
-**/GoogleService-Info.plist
-firebase_options.dart
+# Firebase client configuration is required to build this app and is not a
+# service-account credential. Keep actual service-account keys ignored below.
 
 # ============================================
 # SECURITY: Android Signing
 # ============================================
-**/android/**/gradle-wrapper.jar
 **/android/.gradle
 **/android/captures/
-**/android/gradlew
-**/android/gradlew.bat
 **/android/local.properties
 **/android/**/GeneratedPluginRegistrant.java
 **/android/key.properties
 *.jks
 *.keystore
+*.p12
+
+# Native build output
+**/android/**/build/
+**/android/.cxx/
 
 # iOS/XCode related
 **/ios/**/*.mode1v3
@@ -97,6 +96,10 @@ firebase_options.dart
 
 # Coverage
 coverage/
+
+# Local IDE and operating-system files
+Thumbs.db
+Desktop.ini
 
 # Symbols
 app.*.symbols

@@ -118,53 +118,23 @@ class MetalAssetModel {
     );
   }
 
-  /// Create from Google Sheets row
-  factory MetalAssetModel.fromSheetRow(List<Object?> row) {
-    return MetalAssetModel(
-      transactionId: row[0]?.toString() ?? '',
-      userId: row[1]?.toString() ?? '',
-      brand: row[2]?.toString() ?? '',
-      metalType: row[3]?.toString() ?? 'GOLD',
-      weightGram: double.tryParse(row[4]?.toString() ?? '0') ?? 0,
-      purchasePricePerGram: double.tryParse(row[5]?.toString() ?? '0') ?? 0,
-      totalPurchaseValue: double.tryParse(row[6]?.toString() ?? '0') ?? 0,
-      purchaseDate: int.tryParse(row[7]?.toString() ?? '0') ?? 0,
-      notes: row.length > 8 ? row[8]?.toString() : null,
-      createdAt: row.length > 9
-          ? int.tryParse(row[9]?.toString() ?? '0') ?? 0
-          : DateTime.now().millisecondsSinceEpoch,
-      updatedAt: row.length > 10
-          ? int.tryParse(row[10]?.toString() ?? '0') ?? 0
-          : DateTime.now().millisecondsSinceEpoch,
-      isDeleted: row.length > 11
-          ? (row[11]?.toString().toUpperCase() == 'TRUE')
-          : false,
-    );
-  }
-
-  /// Convert to Google Sheets row
-  List<Object?> toSheetRow() {
-    return [
-      transactionId,
-      userId,
-      brand,
-      metalType,
-      weightGram.toString(),
-      purchasePricePerGram.toString(),
-      totalPurchaseValue.toString(),
-      purchaseDate.toString(),
-      notes ?? '',
-      createdAt.toString(),
-      updatedAt.toString(),
-      isDeleted ? 'TRUE' : 'FALSE',
-    ];
-  }
-
   /// JSON serialization
   factory MetalAssetModel.fromJson(Map<String, dynamic> json) =>
       _$MetalAssetModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$MetalAssetModelToJson(this);
+
+  factory MetalAssetModel.fromDatabaseMap(Map<String, Object?> row) {
+    return MetalAssetModel.fromJson({
+      ...row,
+      'is_deleted': row['is_deleted'] == 1 || row['is_deleted'] == true,
+    });
+  }
+
+  Map<String, Object?> toDatabaseMap() => {
+    ...toJson(),
+    'is_deleted': isDeleted ? 1 : 0,
+  };
 
   MetalAssetModel copyWith({
     String? transactionId,

@@ -8,7 +8,7 @@ class GetCurrentPricesUseCase {
 
   GetCurrentPricesUseCase(this.repository);
 
-  Future<Either<Failure, List<DailyPrice>>> call() {
-    return repository.getCurrentPrices();
+  Future<Either<Failure, List<DailyPrice>>> call(String userId) {
+    return repository.getCurrentPrices(userId);
   }
 }
