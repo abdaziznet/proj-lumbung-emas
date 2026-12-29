@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 import 'package:lumbungemas/core/constants/app_constants.dart';
 import 'package:lumbungemas/features/pricing/domain/entities/daily_price.dart';
 import 'package:lumbungemas/features/pricing/domain/usecases/delete_price.dart';
@@ -15,11 +16,7 @@ class PricingState {
 
   static const Object _noChange = Object();
 
-  PricingState({
-    this.prices = const [],
-    this.isLoading = false,
-    this.error,
-  });
+  PricingState({this.prices = const [], this.isLoading = false, this.error});
 
   PricingState copyWith({
     List<DailyPrice>? prices,
@@ -37,8 +34,9 @@ class PricingState {
   DailyPrice? getPrice(String brand, String metalType) {
     try {
       return prices.firstWhere(
-        (p) => p.brand.toUpperCase() == brand.toUpperCase() && 
-               p.metalType.apiValue == metalType.toUpperCase(),
+        (p) =>
+            p.brand.toUpperCase() == brand.toUpperCase() &&
+            p.metalType.apiValue == metalType.toUpperCase(),
       );
     } catch (_) {
       return null;
@@ -54,14 +52,27 @@ class PricingNotifier extends StateNotifier<PricingState> {
   PricingNotifier({
     required GetCurrentPricesUseCase getCurrentPricesUseCase,
     required Ref ref,
-  })  : _getCurrentPricesUseCase = getCurrentPricesUseCase,
-        _ref = ref,
-        super(PricingState()) {
+  }) : _getCurrentPricesUseCase = getCurrentPricesUseCase,
+       _ref = ref,
+       super(PricingState()) {
     loadPrices();
   }
 
+  void _emitState(PricingState next, {required String operation}) {
+    try {
+      state = next;
+    } on StateNotifierListenerError catch (error) {
+      debugPrint('[PricingNotifier] Listener error during $operation');
+      for (var index = 0; index < error.errors.length; index++) {
+        debugPrint('[PricingNotifier] ${error.errors[index]}');
+        final stackTrace = error.stackTraces[index];
+        if (stackTrace != null) debugPrintStack(stackTrace: stackTrace);
+      }
+    }
+  }
+
   Future<void> loadPrices() async {
-    state = state.copyWith(isLoading: true, error: null);
+    _emitState(state.copyWith(isLoading: true, error: null), operation: 'load');
 
     try {
       final sheetsService = _ref.read(googleSheetsServiceProvider);
@@ -71,13 +82,19 @@ class PricingNotifier extends StateNotifier<PricingState> {
 
       final result = await _getCurrentPricesUseCase();
       result.fold(
-        (failure) => state = state.copyWith(isLoading: false, error: failure.message),
-        (prices) => state = state.copyWith(isLoading: false, prices: prices),
+        (failure) => _emitState(
+          state.copyWith(isLoading: false, error: failure.message),
+          operation: 'load failure',
+        ),
+        (prices) => _emitState(
+          state.copyWith(isLoading: false, prices: prices),
+          operation: 'load success',
+        ),
       );
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'Gagal memuat harga: $e',
+      _emitState(
+        state.copyWith(isLoading: false, error: 'Gagal memuat harga: $e'),
+        operation: 'load exception',
       );
     }
   }
@@ -89,7 +106,7 @@ class PricingNotifier extends StateNotifier<PricingState> {
     required double sellPrice,
     String? updatedBy,
   }) async {
-    state = state.copyWith(isLoading: true, error: null);
+    _emitState(state.copyWith(isLoading: true, error: null), operation: 'save');
 
     try {
       final sheetsService = _ref.read(googleSheetsServiceProvider);
@@ -117,7 +134,10 @@ class PricingNotifier extends StateNotifier<PricingState> {
 
       var isSuccess = false;
       result.fold(
-        (failure) => state = state.copyWith(isLoading: false, error: failure.message),
+        (failure) => _emitState(
+          state.copyWith(isLoading: false, error: failure.message),
+          operation: 'save failure',
+        ),
         (_) => isSuccess = true,
       );
 
@@ -127,9 +147,9 @@ class PricingNotifier extends StateNotifier<PricingState> {
 
       return isSuccess;
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'Gagal menyimpan harga: $e',
+      _emitState(
+        state.copyWith(isLoading: false, error: 'Gagal menyimpan harga: $e'),
+        operation: 'save exception',
       );
       return false;
     }
@@ -139,7 +159,10 @@ class PricingNotifier extends StateNotifier<PricingState> {
     required String brand,
     required MetalType metalType,
   }) async {
-    state = state.copyWith(isLoading: true, error: null);
+    _emitState(
+      state.copyWith(isLoading: true, error: null),
+      operation: 'delete',
+    );
 
     try {
       final sheetsService = _ref.read(googleSheetsServiceProvider);
@@ -158,7 +181,10 @@ class PricingNotifier extends StateNotifier<PricingState> {
 
       var isSuccess = false;
       result.fold(
-        (failure) => state = state.copyWith(isLoading: false, error: failure.message),
+        (failure) => _emitState(
+          state.copyWith(isLoading: false, error: failure.message),
+          operation: 'delete failure',
+        ),
         (_) => isSuccess = true,
       );
 
@@ -168,9 +194,9 @@ class PricingNotifier extends StateNotifier<PricingState> {
 
       return isSuccess;
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'Gagal menghapus harga: $e',
+      _emitState(
+        state.copyWith(isLoading: false, error: 'Gagal menghapus harga: $e'),
+        operation: 'delete exception',
       );
       return false;
     }
@@ -178,7 +204,9 @@ class PricingNotifier extends StateNotifier<PricingState> {
 }
 
 /// Provider for pricing notifier
-final pricingProvider = StateNotifierProvider<PricingNotifier, PricingState>((ref) {
+final pricingProvider = StateNotifierProvider<PricingNotifier, PricingState>((
+  ref,
+) {
   final repository = ref.watch(pricingRepositoryProvider);
   return PricingNotifier(
     getCurrentPricesUseCase: GetCurrentPricesUseCase(repository),

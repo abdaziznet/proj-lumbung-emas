@@ -15,18 +15,16 @@ import 'package:uuid/uuid.dart';
 class AddTransactionScreen extends ConsumerStatefulWidget {
   final MetalAsset? editingAsset;
 
-  const AddTransactionScreen({
-    super.key,
-    this.editingAsset,
-  });
+  const AddTransactionScreen({super.key, this.editingAsset});
 
   @override
-  ConsumerState<AddTransactionScreen> createState() => _AddTransactionScreenState();
+  ConsumerState<AddTransactionScreen> createState() =>
+      _AddTransactionScreenState();
 }
 
 class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   final _formKey = GlobalKey<FormState>();
-  
+
   String _selectedBrand = 'Antam';
   MetalType _selectedMetal = MetalType.gold;
   final _weightController = TextEditingController();
@@ -87,7 +85,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       final weight = double.tryParse(_weightController.text);
       final priceTotal = _parseRupiah(_priceController.text);
 
-      if (weight == null || weight <= 0 || priceTotal == null || priceTotal <= 0) {
+      if (weight == null ||
+          weight <= 0 ||
+          priceTotal == null ||
+          priceTotal <= 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Input berat/harga tidak valid')),
         );
@@ -106,7 +107,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         purchasePricePerGram: pricePerGram,
         totalPurchaseValue: priceTotal,
         purchaseDate: _selectedDate,
-        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
         createdAt: editingAsset?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
       );
@@ -154,7 +157,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Metal Type Toggle
-              const Text('Jenis Logam', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Jenis Logam',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -174,7 +180,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               const SizedBox(height: 24),
 
               // Brand
-              const Text('Brand', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Brand',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _selectedBrand,
@@ -186,27 +195,34 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       ),
                     )
                     .toList(),
-                selectedItemBuilder: (context) => brandOptions
-                    .map((b) => _buildBrandOption(b))
-                    .toList(),
+                selectedItemBuilder: (context) =>
+                    brandOptions.map((b) => _buildBrandOption(b)).toList(),
                 onChanged: (val) => setState(() => _selectedBrand = val!),
                 decoration: const InputDecoration(hintText: 'Pilih Brand'),
               ),
               const SizedBox(height: 24),
 
               // Weight
-              const Text('Berat (gram)', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Berat (gram)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _weightController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: const InputDecoration(hintText: 'Contoh: 5.0'),
                 validator: Validators.weight,
               ),
               const SizedBox(height: 24),
 
               // Total Price
-              const Text('Total Harga Beli (Rp)', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Total Harga Beli (Rp)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _priceController,
@@ -231,7 +247,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               const SizedBox(height: 24),
 
               // Date
-              const Text('Tanggal Pembelian', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Tanggal Pembelian',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
               InkWell(
                 onTap: () => _selectDate(context),
@@ -246,7 +265,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(DateFormat('dd MMMM yyyy').format(_selectedDate)),
-                      const Icon(Icons.calendar_today, size: 20, color: AppColors.primary),
+                      const Icon(
+                        Icons.calendar_today,
+                        size: 20,
+                        color: AppColors.primary,
+                      ),
                     ],
                   ),
                 ),
@@ -254,12 +277,17 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               const SizedBox(height: 24),
 
               // Notes
-              const Text('Catatan (Opsional)', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Catatan (Opsional)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _notesController,
                 maxLines: 3,
-                decoration: const InputDecoration(hintText: 'Contoh: Hadiah ulang tahun'),
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: Hadiah ulang tahun',
+                ),
               ),
               const SizedBox(height: 48),
 
@@ -268,7 +296,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                 onPressed: isLoading ? null : _submit,
                 child: isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : Text(isEditMode ? 'Update Transaksi' : 'Simpan Transaksi'),
+                    : Text(
+                        isEditMode ? 'Update Transaksi' : 'Simpan Transaksi',
+                      ),
               ),
             ],
           ),
@@ -288,8 +318,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final foregroundColor = isSelected
         ? Colors.white
         : (type == MetalType.gold
-            ? const Color(0xFF8A6A1A)
-            : const Color(0xFF5F6670));
+              ? const Color(0xFF8A6A1A)
+              : const Color(0xFF5F6670));
 
     return Expanded(
       child: InkWell(
@@ -299,9 +329,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           decoration: BoxDecoration(
             color: backgroundColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: borderColor,
-            ),
+            border: Border.all(color: borderColor),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -309,10 +337,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               SizedBox(
                 width: 18,
                 height: 18,
-                child: SvgPicture.asset(
-                  iconAsset,
-                  fit: BoxFit.contain,
-                ),
+                child: SvgPicture.asset(iconAsset, fit: BoxFit.contain),
               ),
               const SizedBox(width: 8),
               Text(
@@ -346,16 +371,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(6),
           ),
-          child: SvgPicture.asset(
-            logoPath,
-            fit: BoxFit.contain,
-          ),
+          child: SvgPicture.asset(logoPath, fit: BoxFit.contain),
         ),
         const SizedBox(width: 8),
-        Text(
-          brand,
-          overflow: TextOverflow.ellipsis,
-        ),
+        Text(brand, overflow: TextOverflow.ellipsis),
       ],
     );
   }

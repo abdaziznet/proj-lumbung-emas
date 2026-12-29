@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +15,7 @@ import 'package:lumbungemas/features/portfolio/presentation/providers/portfolio_
 import 'package:lumbungemas/features/portfolio/presentation/screens/add_transaction_screen.dart';
 import 'package:lumbungemas/features/portfolio/presentation/screens/analytics_dashboard_screen.dart';
 import 'package:lumbungemas/features/portfolio/presentation/screens/all_assets_screen.dart';
+import 'package:lumbungemas/features/pricing/data/datasources/metal_price_api_datasource.dart';
 import 'package:lumbungemas/features/pricing/domain/entities/daily_price.dart';
 import 'package:lumbungemas/features/pricing/presentation/providers/pricing_provider.dart';
 import 'package:lumbungemas/features/auth/presentation/screens/settings_screen.dart';
@@ -35,11 +38,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _TickerItem(brand: 'UBS', metalType: MetalType.gold),
     _TickerItem(brand: 'EmasKu', metalType: MetalType.gold),
     _TickerItem(brand: 'Galeri 24', metalType: MetalType.gold),
+    _TickerItem(brand: 'BSI', metalType: MetalType.gold),
     _TickerItem(brand: 'Antam', metalType: MetalType.silver),
   ];
 
   final List<_TickerItem> _manualTickerItems = [];
   bool _isAssetValueHidden = true;
+  Timer? _priceRefreshTimer;
+  String? _lastScheduledRefreshDay;
+  final Map<String, int> _priceTrendByKey = {};
+  String? _priceRefreshError;
 
   String _priceKey(String brand, MetalType metalType) {
     return '${brand.trim().toLowerCase()}_${metalType.apiValue.toLowerCase()}';
@@ -49,6 +57,148 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void initState() {
     super.initState();
     _loadAppVersion();
+    final now = DateTime.now();
+    if (now.hour == 9) {
+      _lastScheduledRefreshDay = '${now.year}-${now.month}-${now.day}';
+    }
+    _refreshProviderPrices();
+    _priceRefreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      final now = DateTime.now();
+      final day = '${now.year}-${now.month}-${now.day}';
+      if (now.hour == 9 && _lastScheduledRefreshDay != day) {
+        _lastScheduledRefreshDay = day;
+        _refreshProviderPrices();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _priceRefreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshProviderPrices() async {
+    debugPrint('[Price Refresh] Started');
+    try {
+      final notifier = ref.read(pricingProvider.notifier);
+      await notifier.loadPrices();
+      final loadedPrices = ref.read(pricingProvider);
+      final prices = await MetalPriceApiDataSource().getProviderGoldPrices();
+      final previousAntam = loadedPrices.getPrice('Antam', 'GOLD');
+      final previousGaleri24 = loadedPrices.getPrice('Galeri 24', 'GOLD');
+      final previousBsi = loadedPrices.getPrice('BSI', 'GOLD');
+      final previousUbs = loadedPrices.getPrice('UBS', 'GOLD');
+      final previousEmasku = loadedPrices.getPrice('EmasKu', 'GOLD');
+      final antamSaved = await notifier.updateTodayPrice(
+        brand: 'Antam',
+        metalType: MetalType.gold,
+        buyPrice: prices.antam.buyPrice,
+        sellPrice: prices.antam.sellPrice,
+        updatedBy: 'Logam Mulia API',
+      );
+      final antamError = antamSaved ? null : ref.read(pricingProvider).error;
+      final galeri24Saved = await notifier.updateTodayPrice(
+        brand: 'Galeri 24',
+        metalType: MetalType.gold,
+        buyPrice: prices.galeri24.buyPrice,
+        sellPrice: prices.galeri24.sellPrice,
+        updatedBy: 'Logam Mulia API',
+      );
+      final galeri24Error = galeri24Saved
+          ? null
+          : ref.read(pricingProvider).error;
+      final bsiSaved = await notifier.updateTodayPrice(
+        brand: 'BSI',
+        metalType: MetalType.gold,
+        buyPrice: prices.bsi.buyPrice,
+        sellPrice: prices.bsi.sellPrice,
+        updatedBy: 'Logam Mulia API',
+      );
+      final bsiError = bsiSaved ? null : ref.read(pricingProvider).error;
+      final ubsSaved = await notifier.updateTodayPrice(
+        brand: 'UBS',
+        metalType: MetalType.gold,
+        buyPrice: prices.ubs.buyPrice,
+        sellPrice: prices.ubs.sellPrice,
+        updatedBy: 'Logam Mulia API',
+      );
+      final ubsError = ubsSaved ? null : ref.read(pricingProvider).error;
+      final emaskuSaved = await notifier.updateTodayPrice(
+        brand: 'EmasKu',
+        metalType: MetalType.gold,
+        buyPrice: prices.emasku.buyPrice,
+        sellPrice: prices.emasku.sellPrice,
+        updatedBy: 'Logam Mulia API',
+      );
+      final emaskuError = emaskuSaved ? null : ref.read(pricingProvider).error;
+      await ref.read(portfolioProvider.notifier).loadPortfolio();
+      debugPrint(
+        '[Price Refresh] Portfolio valuation recalculated from saved prices',
+      );
+      debugPrint(
+        '[Price Refresh] Google Sheets save ANTAM=$antamSaved Galeri 24=$galeri24Saved BSI=$bsiSaved UBS=$ubsSaved EmasKu=$emaskuSaved',
+      );
+      if (mounted) {
+        setState(() {
+          _priceRefreshError =
+              antamError ??
+              galeri24Error ??
+              bsiError ??
+              ubsError ??
+              emaskuError;
+          if (antamSaved) {
+            _priceTrendByKey[_priceKey('Antam', MetalType.gold)] =
+                _buybackChange(prices.antam.sellPrice, previousAntam);
+          }
+          if (ubsSaved) {
+            _priceTrendByKey[_priceKey('UBS', MetalType.gold)] = _buybackChange(
+              prices.ubs.sellPrice,
+              previousUbs,
+            );
+          }
+          if (emaskuSaved) {
+            _priceTrendByKey[_priceKey('EmasKu', MetalType.gold)] =
+                _buybackChange(prices.emasku.sellPrice, previousEmasku);
+          }
+          if (galeri24Saved) {
+            _priceTrendByKey[_priceKey('Galeri 24', MetalType.gold)] =
+                _buybackChange(prices.galeri24.sellPrice, previousGaleri24);
+          }
+          if (bsiSaved) {
+            _priceTrendByKey[_priceKey('BSI', MetalType.gold)] = _buybackChange(
+              prices.bsi.sellPrice,
+              previousBsi,
+            );
+          }
+        });
+      }
+    } catch (error, stackTrace) {
+      var message = error.toString();
+      if (error is StateNotifierListenerError) {
+        final listenerDetails = <String>[];
+        for (var index = 0; index < error.errors.length; index++) {
+          final listenerError = error.errors[index];
+          listenerDetails.add(listenerError.toString());
+          debugPrint('[Price Refresh] Listener error: $listenerError');
+          final listenerStack = error.stackTraces[index];
+          if (listenerStack != null) {
+            debugPrintStack(stackTrace: listenerStack);
+          }
+        }
+        message = listenerDetails.join(' | ');
+      }
+      debugPrint('[Price Refresh] Failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        setState(() => _priceRefreshError = message);
+      }
+    }
+  }
+
+  int _buybackChange(double current, DailyPrice? previous) {
+    if (previous == null) return 0;
+    return current.compareTo(previous.sellPrice);
   }
 
   Future<void> _loadAppVersion() async {
@@ -99,8 +249,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       backgroundColor: AppColors.background,
       body: RefreshIndicator(
         onRefresh: () async {
-          await ref.read(portfolioProvider.notifier).loadPortfolio();
-          await ref.read(pricingProvider.notifier).loadPrices();
+          debugPrint('[Price Refresh] Dashboard pull-to-refresh requested');
+          await _refreshProviderPrices();
         },
         child: CustomScrollView(
           slivers: [
@@ -199,6 +349,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
               ),
             ),
+            if (_priceRefreshError != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(
+                    'Harga otomatis gagal diperbarui: $_priceRefreshError',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 70,
@@ -268,6 +433,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         sellPrice,
                         currencyFormat,
                         style: style,
+                        priceChange: _priceTrendByKey[key],
                         onTap: () => _showPriceManagementDialog(
                           context,
                           ref,
@@ -603,9 +769,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     double? price,
     NumberFormat format, {
     required _TickerStyle style,
+    int? priceChange,
     VoidCallback? onTap,
     VoidCallback? onLongPress,
   }) {
+    final triangleSize = (MediaQuery.sizeOf(context).width * 0.055)
+        .clamp(20.0, 26.0)
+        .toDouble();
+
     return Material(
       color: style.backgroundColor,
       borderRadius: BorderRadius.circular(16),
@@ -642,13 +813,40 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ],
               ),
               const SizedBox(height: 2),
-              Text(
-                price != null ? format.format(price) : '---',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                  color: style.valueColor,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      price != null ? format.format(price) : '---',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: priceChange == null || priceChange == 0
+                            ? style.valueColor
+                            : priceChange > 0
+                            ? const Color(0xFF16834B)
+                            : const Color(0xFFC43D4D),
+                      ),
+                    ),
+                  ),
+                  if (priceChange != null && priceChange != 0) ...[
+                    const SizedBox(width: 3),
+                    Icon(
+                      priceChange > 0
+                          ? Icons.arrow_drop_up
+                          : Icons.arrow_drop_down,
+                      size: triangleSize,
+                      semanticLabel: priceChange > 0
+                          ? 'Buyback naik'
+                          : 'Buyback turun',
+                      color: priceChange > 0
+                          ? const Color(0xFF16834B)
+                          : const Color(0xFFC43D4D),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),

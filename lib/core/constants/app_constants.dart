@@ -16,6 +16,7 @@ class AppConstants {
     'UBS',
     'EmasKu',
     'Galeri 24',
+    'BSI',
   ];
 
   // Currency
@@ -125,7 +126,8 @@ enum Brand {
   antam,
   ubs,
   emasku,
-  galeri24;
+  galeri24,
+  bsi;
 
   String get displayName {
     switch (this) {
@@ -137,6 +139,8 @@ enum Brand {
         return 'EmasKu';
       case Brand.galeri24:
         return 'Galeri 24';
+      case Brand.bsi:
+        return 'BSI';
     }
   }
 
@@ -150,6 +154,8 @@ enum Brand {
         return Brand.emasku;
       case 'galeri 24':
         return Brand.galeri24;
+      case 'bsi':
+        return Brand.bsi;
       default:
         return Brand.antam;
     }
